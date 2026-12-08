@@ -1,0 +1,31 @@
+# Baza PostgreSQL do developmentu.
+# Start:   docker compose up -d
+# Stop:    docker compose down
+# Reset:   docker compose down -v   (kasuje dane, przy następnym starcie schema.sql wykona się od nowa)
+
+services:
+  db:
+    image: postgres:16
+    container_name: campaign-board-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-campaign_board}
+      POSTGRES_USER: ${POSTGRES_USER:-campaign}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-campaign}
+    ports:
+      # port na Macu można zmienić w .env (POSTGRES_PORT), gdy 5432 jest zajęty
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # dane bazy przeżywają restart kontenera
+      - db-data:/var/lib/postgresql/data
+      # pliki .sql z tego folderu wykonują się alfabetycznie przy PIERWSZYM starcie
+      # (schema.sql, potem seed.sql, gdy powstanie)
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:
