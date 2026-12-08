@@ -1,0 +1,4 @@
+fastapi==0.115.*            # framework do API, generuje też Swaggera
+uvicorn[standard]==0.32.*   # serwer, który uruchamia aplikację FastAPI
+psycopg[binary,pool]==3.2.* # sterownik PostgreSQL + pula połączeń
+python-dotenv==1.0.*        # wczytuje zmienne z pliku .env
