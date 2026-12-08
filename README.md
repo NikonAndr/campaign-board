@@ -1,3 +1,35 @@
 # campaign-board
 
 A web app for managing the tasks of a small online shop's marketing team, modelled on a simplified Trello. Each campaign (e.g. Black Friday) is a board with four columns: To do, In progress, In review and Done. Tasks have a priority, a due date, assignees, labels and comments, and a summary view shows campaign progress and each person's workload. Built for the Databases course at Wrocław University of Science and Technology (2026/27) with PostgreSQL, a FastAPI backend and a React frontend.
+
+## Running locally
+
+Requirements: Docker and Python 3.12 (or [uv](https://docs.astral.sh/uv/), which fetches Python for you).
+
+**1. Configuration**
+
+```bash
+cp .env.example .env
+```
+
+If port 5432 is already taken on your machine, set `POSTGRES_PORT=5433` in `.env` and use the same port in `DATABASE_URL`.
+
+**2. Database**
+
+```bash
+docker compose up -d
+```
+
+On first start PostgreSQL runs every file in `sql/` (`schema.sql`, then `seed.sql`). After changing them, recreate the database with `docker compose down -v && docker compose up -d`.
+
+**3. Backend**
+
+```bash
+cd backend
+uv venv --python 3.12        # or: python3.12 -m venv .venv
+source .venv/bin/activate
+uv pip install -r requirements.txt   # or: pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+The API docs (Swagger UI) are at http://127.0.0.1:8000/docs. `GET /health` returns `200` when the backend can reach the database.
