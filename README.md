@@ -33,3 +33,12 @@ uvicorn app.main:app --reload
 ```
 
 The API docs (Swagger UI) are at http://127.0.0.1:8000/docs. `GET /health` returns `200` when the backend can reach the database.
+
+### Test accounts (`sql/seed.sql`)
+
+All seeded accounts use the password: **`Haslo123!`**
+
+* **Admin:** `admin@campaign.pl`
+* **Team members:** `hanna@campaign.pl`, `andrzej@campaign.pl`
+* **Removed team member:** `marek@campaign.pl`
+* **User outside the team:** `kasia@campaign.pl`
