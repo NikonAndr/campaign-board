@@ -37,3 +37,5 @@ The API docs (Swagger UI) are at http://127.0.0.1:8000/docs. `GET /health` retur
 ## Dokumentacja etapu 3 — uwagi implementacyjne
 
 - **Widok tablicy z filtrami (`GET /boards/{board_id}/tasks`)**: wymagania `T.07` (wyświetlenie zadań na tablicy) oraz `T.08` (filtrowanie po priorytecie, wykonawcy, etykiecie i zaległościach) zostały połączone w jeden wspólny endpoint korzystający z widoku `v_active_tasks` oraz agregacji `array_agg`.
+
+- **Dodawanie zadania z wykonawcami i etykietami (`POST /boards/{board_id}/tasks`)**: wymaganie `T.09` zrealizowano w jednej transakcji wielotabelowej (`tasks`, `assignments`, `task_labels`) z automatycznym wycofaniem zmian (`ROLLBACK`) oraz kodem `422` w przypadku nieistniejącego lub nieaktywnego wykonawcy/etykiety. Zgodnie z regułą biznesową `RB.01` nowe zadanie zawsze otrzymuje początkowy status `todo`, a dodanie zadania do nieistniejącej lub zarchiwizowanej tablicy zwraca odpowiednio `404` lub `409`.
