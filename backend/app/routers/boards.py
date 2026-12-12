@@ -3,7 +3,7 @@ from psycopg import Connection, errors
 
 from app.db import get_conn
 from app.schemas.board import BoardCreate, BoardOut, BoardUpdate
-from app.schemas.task import TaskCardOut, TaskPriority
+from app.schemas.task import TaskCardOut, TaskCreate, TaskDetailOut, TaskPriority
 
 router = APIRouter(prefix="/boards", tags=["boards"])
 
@@ -256,3 +256,130 @@ def get_board_tasks(
         rows = cur.fetchall()
 
     return rows
+
+
+@router.post(
+    "/{board_id}/tasks",
+    response_model=TaskDetailOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Tworzy nowe zadanie z wykonawcami i etykietami w jednej transakcji",
+)
+def create_board_task(
+    board_id: int,
+    payload: TaskCreate,
+    conn: Connection = Depends(get_conn),
+) -> dict:
+    # Usuwamy ewentualne duplikaty ID przy zachowaniu kolejności
+    assignee_ids = list(dict.fromkeys(payload.assignee_ids))
+    label_ids = list(dict.fromkeys(payload.label_ids))
+
+    try:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                # 1. Sprawdzenie tablicy (usunięta -> 404, zarchiwizowana -> 409)
+                cur.execute(
+                    """
+                    SELECT id, archived_at
+                    FROM boards
+                    WHERE id = %s AND is_active = TRUE
+                    """,
+                    (board_id,),
+                )
+                board = cur.fetchone()
+                if board is None:
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail="Nie znaleziono tablicy",
+                    )
+                if board["archived_at"] is not None:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="Nie można dodać zadania do zarchiwizowanej tablicy",
+                    )
+
+                # 2. INSERT nowego zadania — RB.01: status zawsze 'todo'
+                cur.execute(
+                    """
+                    INSERT INTO tasks (board_id, title, description, status, priority, due_date)
+                    VALUES (%s, %s, %s, 'todo', %s, %s)
+                    RETURNING id, board_id, title, description, status, priority,
+                              due_date, archived_at, created_at, updated_at,
+                              (due_date < CURRENT_DATE) AS is_overdue
+                    """,
+                    (
+                        board_id,
+                        payload.title,
+                        payload.description,
+                        payload.priority,
+                        payload.due_date,
+                    ),
+                )
+                task_row = cur.fetchone()
+                task_id = task_row["id"]
+
+                # 3. INSERT wykonawców (muszą istnieć, być aktywni i należeć do zespołu)
+                assignees = []
+                if assignee_ids:
+                    cur.execute(
+                        """
+                        WITH inserted AS (
+                            INSERT INTO assignments (task_id, user_id)
+                            SELECT %s, u.id
+                            FROM team_members tm
+                            JOIN users u ON u.id = tm.user_id
+                            WHERE tm.user_id = ANY(%s)
+                              AND tm.is_active = TRUE
+                              AND u.is_active = TRUE
+                            RETURNING user_id
+                        )
+                        SELECT u.id, u.name
+                        FROM inserted i
+                        JOIN users u ON u.id = i.user_id
+                        ORDER BY u.id
+                        """,
+                        (task_id, assignee_ids),
+                    )
+                    assignees = cur.fetchall()
+                    if len(assignees) != len(assignee_ids):
+                        raise HTTPException(
+                            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            detail="Co najmniej jeden wykonawca nie istnieje lub nie należy do zespołu",
+                        )
+
+                # 4. INSERT etykiet (muszą istnieć i być aktywne)
+                labels = []
+                if label_ids:
+                    cur.execute(
+                        """
+                        WITH inserted AS (
+                            INSERT INTO task_labels (task_id, label_id)
+                            SELECT %s, l.id
+                            FROM labels l
+                            WHERE l.id = ANY(%s)
+                              AND l.is_active = TRUE
+                            RETURNING label_id
+                        )
+                        SELECT l.id, l.name, l.color
+                        FROM inserted i
+                        JOIN labels l ON l.id = i.label_id
+                        ORDER BY l.id
+                        """,
+                        (task_id, label_ids),
+                    )
+                    labels = cur.fetchall()
+                    if len(labels) != len(label_ids):
+                        raise HTTPException(
+                            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            detail="Co najmniej jedna etykieta nie istnieje lub jest nieaktywna",
+                        )
+
+                return {
+                    **task_row,
+                    "assignees": assignees,
+                    "labels": labels,
+                    "comments": [],
+                }
+    except HTTPException:
+        # Context manager `with conn.transaction():` automatycznie wykonuje ROLLBACK
+        # przy każdym wyjątku (w tym HTTPException) i puszcza go dalej do FastAPI.
+        raise
