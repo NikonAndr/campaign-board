@@ -42,3 +42,7 @@ All seeded accounts use the password: **`Haslo123!`**
 * **Team members:** `hanna@campaign.pl`, `andrzej@campaign.pl`
 * **Removed team member:** `marek@campaign.pl`
 * **User outside the team:** `kasia@campaign.pl`
+
+## Dokumentacja etapu 3 — uwagi implementacyjne
+
+- **Widok tablicy z filtrami (`GET /boards/{board_id}/tasks`)**: wymagania `T.07` (wyświetlenie zadań na tablicy) oraz `T.08` (filtrowanie po priorytecie, wykonawcy, etykiecie i zaległościach) zostały połączone w jeden wspólny endpoint korzystający z widoku `v_active_tasks` oraz agregacji `array_agg`.
