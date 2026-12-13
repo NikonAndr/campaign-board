@@ -1,8 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from psycopg import Connection
+from psycopg import Connection, errors
 
 from app.db import get_conn
-from app.schemas.task import TaskDetailOut, TaskStatusUpdate, TaskUpdate
+from app.schemas.task import (
+    TaskAssigneeAdd,
+    TaskDetailOut,
+    TaskStatusUpdate,
+    TaskUpdate,
+)
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
@@ -236,6 +241,88 @@ def delete_task(
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Nie znaleziono zadania",
+            )
+
+    conn.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.post(
+    "/{task_id}/assignees",
+    response_model=TaskDetailOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Przypisanie aktywnego członka zespołu do zadania",
+)
+def add_task_assignee(
+    task_id: int,
+    payload: TaskAssigneeAdd,
+    conn: Connection = Depends(get_conn),
+) -> dict:
+    _check_task_editable(conn, task_id)
+
+    with conn.cursor() as cur:
+        # 1. Sprawdzenie, czy user istnieje i jest aktywnym członkiem zespołu (spoza zespołu -> 422)
+        cur.execute(
+            """
+            SELECT u.id
+            FROM team_members tm
+            JOIN users u ON u.id = tm.user_id
+            WHERE tm.user_id = %s
+              AND tm.is_active = TRUE
+              AND u.is_active = TRUE
+            """,
+            (payload.user_id,),
+        )
+        if cur.fetchone() is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Użytkownik nie istnieje lub nie jest aktywnym członkiem zespołu",
+            )
+
+        # 2. Próba przypisania (duplikat PRIMARY KEY (task_id, user_id) -> 409)
+        try:
+            cur.execute(
+                """
+                INSERT INTO assignments (task_id, user_id)
+                VALUES (%s, %s)
+                """,
+                (task_id, payload.user_id),
+            )
+        except errors.UniqueViolation:
+            conn.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Użytkownik jest już przypisany do tego zadania",
+            )
+
+    conn.commit()
+    return _fetch_task_detail(conn, task_id)
+
+
+@router.delete(
+    "/{task_id}/assignees/{user_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Odpięcie wykonawcy od zadania",
+)
+def remove_task_assignee(
+    task_id: int,
+    user_id: int,
+    conn: Connection = Depends(get_conn),
+) -> Response:
+    _check_task_editable(conn, task_id)
+
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            DELETE FROM assignments
+            WHERE task_id = %s
+              AND user_id = %s
+            """,
+            (task_id, user_id),
+        )
+        if cur.rowcount == 0:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Użytkownik nie jest przypisany do tego zadania",
             )
 
     conn.commit()

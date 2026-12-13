@@ -59,6 +59,8 @@ class TaskUpdate(BaseModel):
 class TaskStatusUpdate(BaseModel):
     status: TaskStatus
 
+class TaskAssigneeAdd(BaseModel):
+    user_id: int
 
 class TaskCardOut(BaseModel):
     """Lekki model pojedynczej karty zadania wyświetlanej w kolumnie tablicy."""
