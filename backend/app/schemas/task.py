@@ -87,3 +87,20 @@ class TaskDetailOut(TaskCardOut):
     created_at: datetime
     updated_at: datetime
     comments: list[CommentOut] = Field(default_factory=list)
+
+
+class ArchivedTaskOut(BaseModel):
+    """Model zarchiwizowanego zadania na liście GET /archive."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    board_id: int
+    board_name: str
+    title: str
+    status: TaskStatus
+    priority: TaskPriority
+    due_date: date | None = None
+    archived_at: datetime
+    assignees: list[AssigneeOut] = Field(default_factory=list)
+    labels: list[LabelOut] = Field(default_factory=list)
