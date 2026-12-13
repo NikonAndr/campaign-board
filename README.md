@@ -33,3 +33,7 @@ uvicorn app.main:app --reload
 ```
 
 The API docs (Swagger UI) are at http://127.0.0.1:8000/docs. `GET /health` returns `200` when the backend can reach the database.
+
+## Dokumentacja etapu 3 — uwagi implementacyjne
+
+- **Widok tablicy z filtrami (`GET /boards/{board_id}/tasks`)**: wymagania `T.07` (wyświetlenie zadań na tablicy) oraz `T.08` (filtrowanie po priorytecie, wykonawcy, etykiecie i zaległościach) zostały połączone w jeden wspólny endpoint korzystający z widoku `v_active_tasks` oraz agregacji `array_agg`.
