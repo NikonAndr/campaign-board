@@ -5,11 +5,11 @@ BEGIN;
 
 -- 1. Użytkownicy (1 admin + 2 aktywnych członków + 1 usunięty członek + 1 osoba spoza zespołu)
 INSERT INTO users (name, email, password_hash, is_active) VALUES
-    ('Administrator Systemu', 'admin@campaign.pl',   '$2b$12$eImiTXuWVxfM37uY4JANjQ.1n5g5.sL0E6h1X8Z6G4.3V9Y2K1W0O', TRUE),
-    ('Hanna Kowalska',        'hanna@campaign.pl',   '$2b$12$eImiTXuWVxfM37uY4JANjQ.1n5g5.sL0E6h1X8Z6G4.3V9Y2K1W0O', TRUE),
-    ('Andrzej Nowak',         'andrzej@campaign.pl', '$2b$12$eImiTXuWVxfM37uY4JANjQ.1n5g5.sL0E6h1X8Z6G4.3V9Y2K1W0O', TRUE),
-    ('Marek Wiśniewski',      'marek@campaign.pl',   '$2b$12$eImiTXuWVxfM37uY4JANjQ.1n5g5.sL0E6h1X8Z6G4.3V9Y2K1W0O', TRUE),
-    ('Kasia Zielińska',       'kasia@campaign.pl',   '$2b$12$eImiTXuWVxfM37uY4JANjQ.1n5g5.sL0E6h1X8Z6G4.3V9Y2K1W0O', TRUE);
+    ('Administrator Systemu', 'admin@campaign.pl',   '$2b$12$DXLbClTAPICq5DcyiH/B0OmBkPkl.i4ljSjet.smNdbJv4K/AD.hK', TRUE),
+    ('Hanna Kowalska',        'hanna@campaign.pl',   '$2b$12$DXLbClTAPICq5DcyiH/B0OmBkPkl.i4ljSjet.smNdbJv4K/AD.hK', TRUE),
+    ('Andrzej Nowak',         'andrzej@campaign.pl', '$2b$12$DXLbClTAPICq5DcyiH/B0OmBkPkl.i4ljSjet.smNdbJv4K/AD.hK', TRUE),
+    ('Marek Wiśniewski',      'marek@campaign.pl',   '$2b$12$DXLbClTAPICq5DcyiH/B0OmBkPkl.i4ljSjet.smNdbJv4K/AD.hK', TRUE),
+    ('Kasia Zielińska',       'kasia@campaign.pl',   '$2b$12$DXLbClTAPICq5DcyiH/B0OmBkPkl.i4ljSjet.smNdbJv4K/AD.hK', TRUE);
 
 -- Członkowie zespołu (Kasia id=5 celowo pominięta - osoba spoza zespołu; Marek id=4 usunięty z zespołu)
 INSERT INTO team_members (user_id, role, is_active) VALUES
