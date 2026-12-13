@@ -42,7 +42,6 @@ class CommentOut(BaseModel):
 class TaskCreate(BaseModel):
     title: TaskTitle
     description: str | None = None
-    status: TaskStatus = "todo"
     priority: TaskPriority = "medium"
     due_date: date | None = None
     assignee_ids: list[int] = Field(default_factory=list)
