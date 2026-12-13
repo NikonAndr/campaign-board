@@ -51,11 +51,8 @@ class TaskCreate(BaseModel):
 class TaskUpdate(BaseModel):
     title: TaskTitle | None = None
     description: str | None = None
-    status: TaskStatus | None = None
     priority: TaskPriority | None = None
     due_date: date | None = None
-    assignee_ids: list[int] | None = None
-    label_ids: list[int] | None = None
 
 
 class TaskStatusUpdate(BaseModel):
@@ -81,6 +78,7 @@ class TaskCardOut(BaseModel):
 class TaskDetailOut(TaskCardOut):
     """Pełny model szczegółów zadania (po otwarciu karty)."""
 
+    board_name: str | None = None
     description: str | None = None
     archived_at: datetime | None = None
     created_at: datetime
