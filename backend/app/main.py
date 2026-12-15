@@ -5,7 +5,7 @@ from psycopg import Connection
 
 from app.db import get_conn, pool
 from app.errors import register_error_handlers
-from app.routers import auth, boards, tasks
+from app.routers import auth, boards, members, tasks
 from app.security import current_member
 
 @asynccontextmanager
@@ -26,6 +26,7 @@ app = FastAPI(
 )
 register_error_handlers(app)
 app.include_router(auth.router)
+app.include_router(members.router, dependencies=[Depends(current_member)])
 app.include_router(boards.router, dependencies=[Depends(current_member)])
 app.include_router(tasks.router, dependencies=[Depends(current_member)])
 
