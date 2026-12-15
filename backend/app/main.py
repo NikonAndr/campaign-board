@@ -4,6 +4,7 @@ from fastapi import Depends, FastAPI
 from psycopg import Connection
 
 from app.db import get_conn, pool
+from app.errors import register_error_handlers
 from app.routers import auth, boards, tasks
 from app.security import current_member
 
@@ -23,6 +24,7 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+register_error_handlers(app)
 app.include_router(auth.router)
 app.include_router(boards.router, dependencies=[Depends(current_member)])
 app.include_router(tasks.router, dependencies=[Depends(current_member)])
