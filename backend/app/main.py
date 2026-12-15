@@ -5,7 +5,7 @@ from psycopg import Connection
 
 from app.db import get_conn, pool
 from app.errors import register_error_handlers
-from app.routers import auth, boards, comments, labels, members, tasks
+from app.routers import auth, boards, comments, labels, members, summary, tasks
 from app.security import current_member
 
 @asynccontextmanager
@@ -31,6 +31,7 @@ app.include_router(boards.router, dependencies=[Depends(current_member)])
 app.include_router(tasks.router, dependencies=[Depends(current_member)])
 app.include_router(labels.router, dependencies=[Depends(current_member)])
 app.include_router(comments.router, dependencies=[Depends(current_member)])
+app.include_router(summary.router, dependencies=[Depends(current_member)])
 
 @app.get("/health", tags=["system"], summary="Sprawdza, czy backend i baza działają")
 def health(conn: Connection = Depends(get_conn)) -> dict:

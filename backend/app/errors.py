@@ -22,6 +22,7 @@ VALIDATION_MESSAGES = {
     "literal_error": "dozwolone wartości: {expected}",
     "int_parsing": "oczekiwano liczby całkowitej",
     "int_type": "oczekiwano liczby całkowitej",
+    "greater_than_equal": "wartość musi być co najmniej {ge}",
     "bool_parsing": "oczekiwano true lub false",
     "date_from_datetime_parsing": "nieprawidłowa data (RRRR-MM-DD)",
     "date_parsing": "nieprawidłowa data (RRRR-MM-DD)",
