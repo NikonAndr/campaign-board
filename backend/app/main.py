@@ -4,7 +4,8 @@ from fastapi import Depends, FastAPI
 from psycopg import Connection
 
 from app.db import get_conn, pool
-from app.routers import boards, tasks
+from app.routers import auth, boards, tasks
+from app.security import current_member
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -22,8 +23,9 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
-app.include_router(boards.router)
-app.include_router(tasks.router)
+app.include_router(auth.router)
+app.include_router(boards.router, dependencies=[Depends(current_member)])
+app.include_router(tasks.router, dependencies=[Depends(current_member)])
 
 @app.get("/health", tags=["system"], summary="Sprawdza, czy backend i baza działają")
 def health(conn: Connection = Depends(get_conn)) -> dict:
