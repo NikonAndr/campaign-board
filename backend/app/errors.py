@@ -26,6 +26,7 @@ VALIDATION_MESSAGES = {
     "date_from_datetime_parsing": "nieprawidłowa data (RRRR-MM-DD)",
     "date_parsing": "nieprawidłowa data (RRRR-MM-DD)",
     "string_type": "oczekiwano tekstu",
+    "string_pattern_mismatch": "nieprawidłowy format",
     "list_type": "oczekiwano listy",
     "json_invalid": "nieprawidłowy JSON",
     "value_error": "nieprawidłowa wartość",
@@ -47,8 +48,9 @@ async def validation_error(request: Request, exc: RequestValidationError) -> JSO
     parts = []
     for err in exc.errors():
         field = ".".join(str(p) for p in err["loc"] if p not in ("body", "query", "path"))
-        template = VALIDATION_MESSAGES.get(err["type"], err["msg"])
-        parts.append(f"{field}: {template.format(**err.get('ctx', {}))}" if field else template)
+        template = VALIDATION_MESSAGES.get(err["type"])
+        message = template.format(**err.get("ctx", {})) if template else err["msg"]
+        parts.append(f"{field}: {message}" if field else message)
     return JSONResponse({"detail": "; ".join(parts)}, status_code=422)
 
 
