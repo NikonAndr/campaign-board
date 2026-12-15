@@ -116,7 +116,7 @@ CREATE TRIGGER comments_updated_at BEFORE UPDATE ON comments
 -- Aktywne, niezarchiwizowane zadania z wyliczoną flagą zaległości (RB.04)
 CREATE VIEW v_active_tasks AS
 SELECT t.*,
-       (t.due_date < CURRENT_DATE AND t.status <> 'done') AS is_overdue
+       COALESCE(t.due_date < CURRENT_DATE AND t.status <> 'done', FALSE) AS is_overdue
 FROM tasks t
 JOIN boards b ON b.id = t.board_id
 WHERE t.is_active AND t.archived_at IS NULL
