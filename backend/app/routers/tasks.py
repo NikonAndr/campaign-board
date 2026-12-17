@@ -327,3 +327,41 @@ def remove_task_assignee(
 
     conn.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.post(
+    "/{task_id}/archive",
+    response_model=TaskDetailOut,
+    summary="Archiwizacja ukończonego zadania (procedura archive_task)",
+)
+def archive_task(
+    task_id: int,
+    conn: Connection = Depends(get_conn),
+) -> dict:
+    with conn.cursor() as cur:
+        # 1. Sprawdzenie, czy zadanie w ogóle istnieje (brak -> 404)
+        cur.execute(
+            """
+            SELECT t.id
+            FROM tasks t
+            WHERE t.id = %s AND t.is_active = TRUE
+            """,
+            (task_id,),
+        )
+        if cur.fetchone() is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Zadanie nie istnieje",
+            )
+
+        # 2. Wywołanie procedury bazodanowej RB.03 (status != 'done' lub już zarchiwizowane -> 409 z komunikatem z procedury)
+        try:
+            cur.execute("CALL archive_task(%s)", (task_id,))
+        except errors.RaiseException as exc:
+            conn.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=exc.diag.message_primary or "Zarchiwizować można tylko aktywne zadanie w statusie Gotowe",
+            )
+
+    conn.commit()
+    return _fetch_task_detail(conn, task_id)
