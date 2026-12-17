@@ -116,7 +116,7 @@ CREATE TRIGGER comments_updated_at BEFORE UPDATE ON comments
 -- Aktywne, niezarchiwizowane zadania z wyliczoną flagą zaległości (RB.04)
 CREATE VIEW v_active_tasks AS
 SELECT t.*,
-       (t.due_date < CURRENT_DATE AND t.status <> 'done') AS is_overdue
+       COALESCE(t.due_date < CURRENT_DATE AND t.status <> 'done', FALSE) AS is_overdue
 FROM tasks t
 JOIN boards b ON b.id = t.board_id
 WHERE t.is_active AND t.archived_at IS NULL
@@ -162,14 +162,14 @@ DECLARE
     v_id INT;
 BEGIN
     IF NOT is_admin(p_admin) THEN
-        RAISE EXCEPTION 'Brak uprawnień administratora';
+        RAISE EXCEPTION 'Brak uprawnień administratora' USING ERRCODE = 'insufficient_privilege';
     END IF;
     SELECT id INTO v_id FROM users WHERE email = lower(p_email) AND is_active;
     IF v_id IS NULL THEN
-        RAISE EXCEPTION 'Nie istnieje konto o adresie %', p_email;
+        RAISE EXCEPTION 'Nie istnieje konto o adresie %', p_email USING ERRCODE = 'no_data_found';
     END IF;
     IF EXISTS (SELECT 1 FROM team_members WHERE user_id = v_id AND is_active) THEN
-        RAISE EXCEPTION 'Użytkownik jest już członkiem zespołu';
+        RAISE EXCEPTION 'Użytkownik jest już członkiem zespołu' USING ERRCODE = 'unique_violation';
     END IF;
     -- osoba usunięta wcześniej wraca do zespołu jako zwykły członek
     INSERT INTO team_members (user_id) VALUES (v_id)
@@ -181,7 +181,7 @@ $$ LANGUAGE plpgsql;
 CREATE PROCEDURE remove_member(p_admin INT, p_user INT) AS $$
 BEGIN
     IF NOT is_admin(p_admin) THEN
-        RAISE EXCEPTION 'Brak uprawnień administratora';
+        RAISE EXCEPTION 'Brak uprawnień administratora' USING ERRCODE = 'insufficient_privilege';
     END IF;
     IF p_admin = p_user THEN
         RAISE EXCEPTION 'Administrator nie może usunąć samego siebie';
@@ -189,7 +189,7 @@ BEGIN
     UPDATE team_members SET is_active = FALSE
     WHERE user_id = p_user AND is_active;
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'Użytkownik nie jest członkiem zespołu';
+        RAISE EXCEPTION 'Użytkownik nie jest członkiem zespołu' USING ERRCODE = 'no_data_found';
     END IF;
     DELETE FROM assignments a
     USING tasks t

@@ -279,7 +279,7 @@ def create_board_task(
                 # 1. Sprawdzenie tablicy (usunięta -> 404, zarchiwizowana -> 409)
                 cur.execute(
                     """
-                    SELECT id, archived_at
+                    SELECT id, name, archived_at
                     FROM boards
                     WHERE id = %s AND is_active = TRUE
                     """,
@@ -304,7 +304,7 @@ def create_board_task(
                     VALUES (%s, %s, %s, 'todo', %s, %s)
                     RETURNING id, board_id, title, description, status, priority,
                               due_date, archived_at, created_at, updated_at,
-                              (due_date < CURRENT_DATE) AS is_overdue
+                              COALESCE(due_date < CURRENT_DATE, FALSE) AS is_overdue
                     """,
                     (
                         board_id,
@@ -375,6 +375,7 @@ def create_board_task(
 
                 return {
                     **task_row,
+                    "board_name": board["name"],
                     "assignees": assignees,
                     "labels": labels,
                     "comments": [],
