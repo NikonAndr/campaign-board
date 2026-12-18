@@ -1,6 +1,6 @@
 # campaign-board
 
-A web app for managing the tasks of a small online shop's marketing team, modelled on a simplified Trello. Each campaign (e.g. Black Friday) is a board with four columns: To do, In progress, In review and Done. Tasks have a priority, a due date, assignees, labels and comments, and a summary view shows campaign progress and each person's workload. Built for the Databases course at Wrocław University of Science and Technology (2026/27) with PostgreSQL, a FastAPI backend and a React frontend.
+A web app for managing the tasks of a small online shop's marketing team, modelled on a simplified Trello. Each campaign (e.g. Black Friday) is a board with four columns: To do, In progress, In review and Done. Tasks have a priority, a due date, assignees, labels and comments, and a summary view shows campaign progress and each person's workload. Built for the Databases course at Wrocław University of Science and Technology (2026/27) with PostgreSQL and a FastAPI backend (a React frontend comes in stage 4).
 
 ## Running locally
 
@@ -43,3 +43,31 @@ All seeded accounts use the password: **`Haslo123!`**
 * **Removed team member:** `marek@campaign.pl`
 * **User outside the team:** `kasia@campaign.pl`
 
+### Logging in with Swagger
+
+Click **Authorize** and enter an account's e-mail in the `username` field and its password in `password` (leave `client_id` and `client_secret` empty). Swagger then sends the token with every request. Everything except `/auth/*` and `/health` requires team membership; adding and removing members requires the admin role.
+
+## API overview
+
+| Area | Endpoints |
+|---|---|
+| Accounts | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` |
+| Team members | `GET /members`, `POST /members` (admin), `DELETE /members/{user_id}` (admin) |
+| Boards | `GET/POST /boards`, `PATCH /boards/{id}`, `POST /boards/{id}/archive`, `GET/POST /boards/{id}/tasks` |
+| Tasks | `GET/PATCH/DELETE /tasks/{id}`, `PATCH /tasks/{id}/status`, `POST /tasks/{id}/archive`, `POST /tasks/{id}/assignees`, `DELETE /tasks/{id}/assignees/{user_id}` |
+| Labels and comments | `GET/POST /labels`, `POST /tasks/{id}/labels`, `DELETE /tasks/{id}/labels/{label_id}`, `GET/POST /tasks/{id}/comments` |
+| Archive and summaries | `GET /archive`, `GET /summary/boards`, `GET /summary/workload`, `GET /summary/overdue` |
+
+Errors are returned as `{"detail": "..."}` with status 401, 403, 404, 409 or 422.
+
+## Project structure
+
+```
+sql/schema.sql           tables, views, procedures, triggers
+sql/seed.sql             test data
+backend/app/main.py      application, routers, /health
+backend/app/routers/     endpoints and SQL queries
+backend/app/schemas/     Pydantic models (validation and responses)
+backend/app/security.py  passwords (bcrypt), JWT tokens, roles
+backend/app/errors.py    database and validation errors mapped to HTTP codes
+```
